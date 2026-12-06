@@ -17,6 +17,12 @@ namespace projetbtsblanc.Controllers
             _dao.EnregistrerOrdonnance(o);
         }
 
+        // demande au DAO de supprimer une ordonnance et ses lignes (transaction)
+        public void SupprimerOrdonnance(int idOrdonnance)
+        {
+            _dao.SupprimerOrdonnance(idOrdonnance);
+        }
+
         // demande au DAO de récupérer toutes les ordonnances existantes dans la BDD
         public List<Ordonnance> ObtenirToutesLesOrdonnances()
         {

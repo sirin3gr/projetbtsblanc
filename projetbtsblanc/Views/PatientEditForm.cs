@@ -71,11 +71,20 @@ namespace projetbtsblanc.Views
                 return;
             }
 
+            // Le masque ajoute des espaces : on ne garde que les chiffres pour la base
+            string numeroSecu = new string(txtNumeroSecu.Text.Where(char.IsDigit).ToArray());
+            if (numeroSecu.Length != 13)
+            {
+                MessageBox.Show("Le numéro de sécurité sociale doit contenir exactement 13 chiffres.", "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtNumeroSecu.Focus();
+                return;
+            }
+
             PatientSaisi = new Patient(
                 txtNom.Text.Trim(),
                 txtPrenom.Text.Trim(),
                 dtpDateNaissance.Value.Date,
-                txtNumeroSecu.Text.Trim()
+                numeroSecu
             );
 
             PatientSaisi.Sexe = cmbSexe.SelectedItem != null ? cmbSexe.SelectedItem.ToString() : "Non spécifié";

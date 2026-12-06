@@ -13,6 +13,9 @@ namespace projetbtsblanc.Views
         // Variable pour stocker le patient dont on consulte les ordonnances
         private Patient _patientConcerne;
 
+        // Bouton ajouté par le code pour supprimer l'ordonnance sélectionnée
+        private Button btnSupprimerOrdo;
+
         // 1. Constructeur par défaut (utilisé par le Designer)
         public OrdonnanceListForm()
         {
@@ -21,6 +24,15 @@ namespace projetbtsblanc.Views
             // Abonnement aux événements
             this.Load += OrdonnanceListForm_Load;
             dgvOrdonnances.SelectionChanged += dgvOrdonnances_SelectionChanged;
+
+            btnSupprimerOrdo = new Button();
+            btnSupprimerOrdo.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            btnSupprimerOrdo.Location = new Point(68, 500);
+            btnSupprimerOrdo.Size = new Size(240, 31);
+            btnSupprimerOrdo.Text = "Supprimer l'ordonnance";
+            btnSupprimerOrdo.UseVisualStyleBackColor = true;
+            btnSupprimerOrdo.Click += btnSupprimerOrdo_Click;
+            Controls.Add(btnSupprimerOrdo);
         }
 
         // 2. Second constructeur pour recevoir le patient sélectionné
@@ -43,7 +55,12 @@ namespace projetbtsblanc.Views
             dgvOrdonnances.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvLignes.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
-            // Chargement des données selon le contexte
+            ChargerOrdonnances();
+        }
+
+        // Charge (ou recharge) la liste des ordonnances selon le contexte
+        private void ChargerOrdonnances()
+        {
             if (_patientConcerne != null)
             {
                 // On adapte le titre de la fenêtre dynamiquement
@@ -61,6 +78,30 @@ namespace projetbtsblanc.Views
             PersonnaliserColonnes();
         }
 
+        private void btnSupprimerOrdo_Click(object sender, EventArgs e)
+        {
+            if (dgvOrdonnances.CurrentRow == null || !(dgvOrdonnances.CurrentRow.DataBoundItem is Ordonnance ordo))
+            {
+                MessageBox.Show("Sélectionnez d'abord une ordonnance dans la liste.", "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            DialogResult reponse = MessageBox.Show(
+                $"Supprimer définitivement l'ordonnance n° {ordo.Id} et toutes ses lignes de prescription ?",
+                "Confirmation", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (reponse != DialogResult.Yes) return;
+
+            try
+            {
+                _controller.SupprimerOrdonnance(ordo.Id);
+                ChargerOrdonnances();
+            }
+            catch (Exception)
+            {
+                MessageBox.Show("La suppression a échoué. L'ordonnance n'a pas été modifiée.", "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
         private void dgvOrdonnances_SelectionChanged(object sender, EventArgs e)
         {
             if (dgvOrdonnances.CurrentRow != null && dgvOrdonnances.CurrentRow.DataBoundItem is Ordonnance selectedOrdo)
@@ -69,11 +110,18 @@ namespace projetbtsblanc.Views
                 dgvLignes.DataSource = _controller.ObtenirLignes(selectedOrdo.Id);
                 PersonnaliserColonnesLignes();
             }
+            else
+            {
+                dgvLignes.DataSource = null;
+            }
         }
 
         private void PersonnaliserColonnes()
         {
             if (dgvOrdonnances.Columns.Count == 0) return;
+
+            // La liste des médicaments s'affichait « (Collection) » : on la masque (le détail est dans le tableau du bas)
+            if (dgvOrdonnances.Columns["Medicaments"] != null) dgvOrdonnances.Columns["Medicaments"].Visible = false;
 
             if (dgvOrdonnances.Columns["Id"] != null) dgvOrdonnances.Columns["Id"].HeaderText = "N° Ordonnance";
             if (dgvOrdonnances.Columns["DateEmission"] != null) dgvOrdonnances.Columns["DateEmission"].HeaderText = "Date d'émission";

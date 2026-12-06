@@ -10,8 +10,7 @@ namespace projetbtsblanc.Controllers
         private MedecinDAO _dao = new();
 
         //demande au DAO de récupérer la liste complète des médecins
-        // symbole => est un raccourci en écriture C#
-        // c'est pareil que d'écrire { return _dao.ObtenirTousLesMedecins(); }
+        // symbole => est un raccourci en écriture C# : pareil que d'écrire { return _dao.ObtenirTousLesMedecins(); }
         public List<Medecin> ObtenirTousLesMedecins() => _dao.ObtenirTousLesMedecins();
     }
 }

@@ -10,34 +10,65 @@ namespace projetbtsblanc.DataAccess
     public class MedicamentDAO
     {
 
-        //exécute une requête SQL pour récupérer tous les médicaments de la base de données et les retourne sous forme d'une liste d'objets Medicament
+        //liste vide : contiendra les médoc finis 
         public List<Medicament> ObtenirTousLesMedicaments()
         {
-            // Création d'une liste vide pour stocker les médicaments récupérés
             List<Medicament> liste = new();
 
-           //on sélectionne les 4 colonnes utiles
+            // Récupère les médicaments de base avec infos
             string sql = "SELECT codeMedicament, nom, dosage, unite FROM MEDICAMENT";
 
-            //sécurisation de la connexion à la base de données avec les blocs "using"
+            // la connexion se fermera à la fin même si l'application plante au milieu
             using (MySqlConnection cnx = DbConnexion.Ouvrir())
-            using (MySqlCommand cmd = new(sql, cnx))
-            using (MySqlDataReader r = cmd.ExecuteReader())
+            using (MySqlCommand cmd = new(sql, cnx)) //prépare la cmd sql
+            using (MySqlDataReader r = cmd.ExecuteReader()) 
             {
 
-                //la boucle tourne pour lire chaque médicament, ligne par ligne
+                //la boucle tourne et lit les medoc un par un 
                 while (r.Read())
                 {
-
-                    //instancie un nouveau médicament et on l'ajoute directement à la liste 
-                    liste.Add(new Medicament(
-
-                        //programmation défensive: on vérifie que chaque case n'est pas NULL pour empêcher le plantage de l'application. Si c'est NULL, on met un texte vide "".
+                    // Création de l'objet du médicament
+                    // !=DBNull.Value : si une case est vide on remplace "" pour que ça ne crashe pas 
+                    Medicament m = new Medicament(
                         r["codeMedicament"] != DBNull.Value ? r["codeMedicament"].ToString() : "",
                         r["nom"] != DBNull.Value ? r["nom"].ToString() : "",
                         r["dosage"] != DBNull.Value ? r["dosage"].ToString() : "",
                         r["unite"] != DBNull.Value ? r["unite"].ToString() : ""
-                    ));
+                    );
+
+                    // Recherche des molécules associées à ce médicament précis
+                    // JOIN pour lier MOLECULE et CONTENIR_MOLECULE
+                    //WHERE : donne les molécules liées au médoc qu'on lit
+                    string sqlMolecules = @"
+                SELECT m.idMolecule, m.nom 
+                FROM MOLECULE m
+                JOIN CONTENIR_MOLECULE cm ON m.idMolecule = cm.idMolecule 
+                WHERE cm.codeMedicament = @code";
+
+                    // On utilise une nouvelle connexion car la première lit les médicament. 
+                    using (MySqlConnection cnxMol = DbConnexion.Ouvrir())
+                    using (MySqlCommand cmdMol = new(sqlMolecules, cnxMol))
+                    {
+                        //sécurise la requête
+                        cmdMol.Parameters.AddWithValue("@code", m.CodeMedicament);
+
+                        // lance la lecture de la deuxième requête
+                        using (MySqlDataReader rMol = cmdMol.ExecuteReader())
+                        {
+                            //tant qu'on trouve des mol pour ce 2e medoc
+                            while (rMol.Read())
+                            {
+                                // on fabrique la molécule et on le range dans liste.Molecules 
+                                m.Molecules.Add(new Molecule(
+                                    Convert.ToInt32(rMol["idMolecule"]), 
+                                    rMol["nom"].ToString() 
+                                ));
+                            }
+                        }
+                    }
+
+                    // 3. On ajoute le médicament avec son nom et ses molécules à notre liste finale
+                    liste.Add(m);
                 }
             }
             return liste;

@@ -42,9 +42,12 @@ namespace projetbtsblanc.DataAccess
                         MySqlCommand cmdLigne = new(sqlLigne, cnx, transaction);
                         cmdLigne.Parameters.AddWithValue("@idOrdo", idOrdo);
                         cmdLigne.Parameters.AddWithValue("@codeMed", medoc.CodeMedicament);
+                        // Posologie = dosage + unité saisis par l'utilisateur (ex : "500 mg")
+                        string posologie = (medoc.Dosage + " " + medoc.Unite).Trim();
                         cmdLigne.Parameters.AddWithValue("@posologie",
-                            !string.IsNullOrWhiteSpace(medoc.Dosage) ? medoc.Dosage : "1 matin et soir");
-                        cmdLigne.Parameters.AddWithValue("@duree", 7);
+                            posologie.Length > 0 ? posologie : "1 matin et soir");
+                        // Durée saisie par l'utilisateur (7 jours si non renseignée)
+                        cmdLigne.Parameters.AddWithValue("@duree", medoc.DureeJours > 0 ? medoc.DureeJours : 7);
                         cmdLigne.ExecuteNonQuery();
                     }
                     // succès : on valide les modifications dans la BDD

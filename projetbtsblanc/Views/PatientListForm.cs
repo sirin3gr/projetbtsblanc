@@ -90,13 +90,34 @@ namespace projetbtsblanc.Views
             PatientEditForm form = new PatientEditForm();
             if (form.ShowDialog() == DialogResult.OK)
             {
-                // 1. On insère le patient et on récupère son nouvel ID
-                int nouvelId = _controller.AjouterPatient(form.PatientSaisi);
+                try
+                {
+                    // 1. On insère le patient et on récupère son nouvel ID
+                    int nouvelId = _controller.AjouterPatient(form.PatientSaisi);
 
-                // 2. On insère ses allergies cochées en utilisant ce nouvel ID
-                _controller.MettreAJourAllergies(nouvelId, form.AllergiesSelectionnees);
+                    // 2. On insère ses allergies cochées en utilisant ce nouvel ID
+                    _controller.MettreAJourAllergies(nouvelId, form.AllergiesSelectionnees);
 
-                RafraichirListe();
+                    RafraichirListe();
+                }
+                catch (MySqlException ex)
+                {
+                    AfficherErreurPatient(ex);
+                }
+            }
+        }
+
+        // Affiche un message clair (sans texte technique) quand l'enregistrement d'un patient échoue
+        private void AfficherErreurPatient(MySqlException ex)
+        {
+            if (ex.Number == 1062)
+            {
+                MessageBox.Show("Un patient avec ce numéro de sécurité sociale existe déjà.", "Doublon", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            else
+            {
+                MessageBox.Show("L'enregistrement du patient a échoué. Vérifiez les informations saisies.", "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                System.Diagnostics.Debug.WriteLine("Erreur SQL patient : " + ex.Message);
             }
         }
 
@@ -124,7 +145,7 @@ namespace projetbtsblanc.Views
                 }
                 catch (MySqlException ex) when (ex.Number == 1451)
                 {
-                    MessageBox.Show("Ce patient a des ordonnances, supprime-les d'abord.", "Erreur");
+                    MessageBox.Show("Ce patient a des ordonnances : supprimez-les d'abord (bouton « Gestion ordonnance »).", "Suppression impossible", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
         }
@@ -147,14 +168,21 @@ namespace projetbtsblanc.Views
 
             if (form.ShowDialog() == DialogResult.OK)
             {
-                // 1. On met à jour les informations textuelles du patient
-                form.PatientSaisi.Id = p.Id;
-                _controller.ModifierPatient(form.PatientSaisi);
+                try
+                {
+                    // 1. On met à jour les informations textuelles du patient
+                    form.PatientSaisi.Id = p.Id;
+                    _controller.ModifierPatient(form.PatientSaisi);
 
-                // 2. On met à jour les allergies cochées dans la base de données
-                _controller.MettreAJourAllergies(p.Id, form.AllergiesSelectionnees);
+                    // 2. On met à jour les allergies cochées dans la base de données
+                    _controller.MettreAJourAllergies(p.Id, form.AllergiesSelectionnees);
 
-                RafraichirListe();
+                    RafraichirListe();
+                }
+                catch (MySqlException ex)
+                {
+                    AfficherErreurPatient(ex);
+                }
             }
         }
 

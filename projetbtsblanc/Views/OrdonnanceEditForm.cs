@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Windows.Forms;
+using MySql.Data.MySqlClient;
 using projetbtsblanc.Controllers;
 using projetbtsblanc.Models;
 
@@ -20,7 +21,12 @@ namespace projetbtsblanc.Views
         // Variable privée pour stocker le patient sélectionné
         private Patient _patientConcerne;
 
-        // 1. Constructeur par défaut
+        // Contrôles ajoutés par le code : durée du traitement et retrait d'une ligne
+        private Label lblDuree;
+        private NumericUpDown numDuree;
+        private Button btnRetirer;
+
+       
         public OrdonnanceEditForm()
         {
             InitializeComponent();
@@ -31,11 +37,39 @@ namespace projetbtsblanc.Views
             // Remplir l'espace gris vide avec les colonnes
             dgvMedicaments.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
+            // Le NumericUpDown est limité à 100 par défaut : on autorise les doses plus grandes (ex : 500 mg)
+            numDose.Maximum = 10000;
+            numDose.Width = 72;
+
+            // Champ « Durée (jours) »
+            lblDuree = new Label();
+            lblDuree.AutoSize = true;
+            lblDuree.Location = new Point(725, 17);
+            lblDuree.Text = "Durée (j)";
+            numDuree = new NumericUpDown();
+            numDuree.Location = new Point(730, 45);
+            numDuree.Size = new Size(70, 31);
+            numDuree.Minimum = 1;
+            numDuree.Maximum = 365;
+            numDuree.Value = 7;
+            Controls.Add(lblDuree);
+            Controls.Add(numDuree);
+
+            // Bouton « Retirer la ligne »
+            btnRetirer = new Button();
+            btnRetirer.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            btnRetirer.Location = new Point(270, 427);
+            btnRetirer.Size = new Size(191, 34);
+            btnRetirer.Text = "Retirer la ligne";
+            btnRetirer.UseVisualStyleBackColor = true;
+            btnRetirer.Click += btnRetirer_Click;
+            Controls.Add(btnRetirer);
+
             // Configuration de l'événement de chargement
             this.Load += OrdonnanceEditForm_Load;
         }
 
-        // 2. Nouveau constructeur corrigé qui accepte le patient envoyé depuis PatientListForm 
+        // Nouveau constructeur qui accepte le patient envoyé depuis PatientListForm 
         public OrdonnanceEditForm(Patient patient) : this()
         {
             this._patientConcerne = patient;
@@ -53,18 +87,62 @@ namespace projetbtsblanc.Views
 
         private void btnAjouterMedoc_Click_1(object sender, EventArgs e)
         {
-            // LECTURE SÉCURISÉE : Utilisation de 'as'. Si ça échoue, ça ne crashe pas, ça donne juste 'null'.
+            // Utilisation de 'as'. Si ça échoue, ça ne crashe pas ça donne juste 'null'.
             Medicament m = cmbMedicaments.SelectedItem as Medicament;
 
             if (m != null)
             {
-                // On crée une NOUVELLE instance pour la ligne de l'ordonnance
+                // STOP si allergie
+
+                //vérifie que patient concerné est selectionné
+                if (_patientConcerne != null && _patientConcerne.Allergies != null)
+                {
+                    //parcoure les mol
+                    foreach (Molecule mol in m.Molecules)
+                    {
+                        // on lit une chaîne de caractères (string) au lieu d'un objet
+                        foreach (string nomAllergie in _patientConcerne.Allergies)
+                        {
+                            // On compare nomAllergie avec mol.Nom
+                            if (nomAllergie.Equals(mol.Nom, StringComparison.OrdinalIgnoreCase))
+                            {
+                                MessageBox.Show($"ATTENTION ! Contre-indication : {mol.Nom}", "Alerte Allergie", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                                return; 
+                            }
+                        }
+                    }
+                }
+
+                // Un même médicament ne peut figurer qu'une fois dans une ordonnance
+                foreach (Medicament deja in _listeMedicaments)
+                {
+                    if (deja.CodeMedicament == m.CodeMedicament)
+                    {
+                        MessageBox.Show("Ce médicament est déjà dans l'ordonnance. Retirez d'abord la ligne existante pour la modifier.", "Médicament déjà ajouté", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                }
+
+                // Le dosage et l'unité sont obligatoires
+                if (numDose.Value <= 0)
+                {
+                    MessageBox.Show("Indiquez un dosage supérieur à 0.", "Dosage manquant", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(cmbUnite.Text))
+                {
+                    MessageBox.Show("Choisissez une unité (mg, g, ml, comprimé(s)).", "Unité manquante", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                // On crée une nouvelle instance pour la ligne de l'ordonnance
                 Medicament medocAjoute = new Medicament(
                     m.CodeMedicament,
                     m.Nom,
-                    numDose.Value.ToString(), // On récupère la valeur tapée dans le NumericUpDown
-                    cmbUnite.Text             // On récupère le texte tapé/choisi dans le ComboBox
+                    numDose.Value.ToString("0.##"), // On récupère la valeur tapée dans le NumericUpDown
+                    cmbUnite.Text   // On récupère le texte tapé/choisi dans le ComboBox
                 );
+                medocAjoute.DureeJours = (int)numDuree.Value;
 
                 // Ajout à la BindingList, le DataGridView se met à jour tout seul
                 _listeMedicaments.Add(medocAjoute);
@@ -72,10 +150,24 @@ namespace projetbtsblanc.Views
                 // Remise à zéro des champs pour préparer la saisie du médicament suivant
                 numDose.Value = 0;
                 cmbUnite.SelectedIndex = -1;
+                numDuree.Value = 7;
             }
             else
             {
                 MessageBox.Show("Veuillez sélectionner un médicament valide dans la liste.", "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        // Retire de l'ordonnance la ligne sélectionnée dans le tableau
+        private void btnRetirer_Click(object sender, EventArgs e)
+        {
+            if (dgvMedicaments.CurrentRow != null && dgvMedicaments.CurrentRow.DataBoundItem is Medicament ligne)
+            {
+                _listeMedicaments.Remove(ligne);
+            }
+            else
+            {
+                MessageBox.Show("Sélectionnez d'abord la ligne à retirer dans le tableau.", "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
@@ -105,6 +197,12 @@ namespace projetbtsblanc.Views
                 MessageBox.Show("Ordonnance enregistrée avec succès !", "Succès", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 this.DialogResult = DialogResult.OK;
                 this.Close();
+            }
+            catch (MySqlException ex)
+            {
+                // Erreur de base de données : message clair, détail technique réservé au débogage
+                MessageBox.Show("L'ordonnance n'a pas pu être enregistrée. Aucune donnée n'a été sauvegardée.", "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                System.Diagnostics.Debug.WriteLine("Erreur SQL ordonnance : " + ex.Message);
             }
             catch (Exception ex)
             {

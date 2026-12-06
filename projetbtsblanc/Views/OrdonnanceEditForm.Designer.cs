@@ -63,7 +63,7 @@
             // btnAjouterMedoc
             // 
             btnAjouterMedoc.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            btnAjouterMedoc.Location = new Point(64, 390);
+            btnAjouterMedoc.Location = new Point(64, 427);
             btnAjouterMedoc.Name = "btnAjouterMedoc";
             btnAjouterMedoc.Size = new Size(191, 34);
             btnAjouterMedoc.TabIndex = 2;
@@ -74,7 +74,7 @@
             // btnEnregistrer
             // 
             btnEnregistrer.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnEnregistrer.Location = new Point(556, 390);
+            btnEnregistrer.Location = new Point(635, 427);
             btnEnregistrer.Name = "btnEnregistrer";
             btnEnregistrer.Size = new Size(112, 34);
             btnEnregistrer.TabIndex = 4;
@@ -118,7 +118,7 @@
             dgvMedicaments.ReadOnly = true;
             dgvMedicaments.RowHeadersWidth = 62;
             dgvMedicaments.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvMedicaments.Size = new Size(570, 227);
+            dgvMedicaments.Size = new Size(649, 264);
             dgvMedicaments.TabIndex = 8;
             // 
             // numDose
@@ -161,7 +161,7 @@
             // 
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
+            ClientSize = new Size(879, 487);
             Controls.Add(label4);
             Controls.Add(cmbUnite);
             Controls.Add(Dosage);

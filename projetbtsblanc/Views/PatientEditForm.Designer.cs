@@ -137,7 +137,7 @@
             // txtNumeroSecu
             // 
             txtNumeroSecu.Location = new Point(335, 252);
-            txtNumeroSecu.Mask = "0 00 00 00 000 000 00";
+            txtNumeroSecu.Mask = "0 00 00 00 000 000";
             txtNumeroSecu.Name = "txtNumeroSecu";
             txtNumeroSecu.Size = new Size(225, 31);
             txtNumeroSecu.TabIndex = 20;
