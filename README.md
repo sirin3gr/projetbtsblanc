@@ -2,7 +2,7 @@
 
 Application de bureau (C# WinForms) pour gérer les **patients** et leurs **ordonnances** au sein du laboratoire GSB. Projet de 1re année de BTS SIO option SLAM.
 
-> Vidéo de démonstration : _lien à ajouter_
+> 🎬 **Vidéo de démonstration** (environ 8 minutes) : [https://youtu.be/ZSoyX_AigUk](https://youtu.be/ZSoyX_AigUk)
 
 ## Ce que fait l'application
 
